@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flow Matching · 噪声怎样变成「明天见」</title>
+<style>
+*{box-sizing:border-box}body{color:#eaf6ff;background:#060c16;margin:0;min-height:100svh;display:grid;place-items:center;font:16px system-ui,"PingFang SC",sans-serif}
+main{width:min(100%,1520px,calc((100svh - 120px)*1.7778));max-width:100%}canvas{width:100%;aspect-ratio:16/9;display:block;cursor:pointer}footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 14px 12px;background:#0c1626}
+input{width:100%;height:7px;margin:4px 0 9px;accent-color:#6fe9d0;cursor:pointer}button,select{border:0;border-radius:7px;background:#19283b;padding:8px 12px;font:inherit;color:#edf6ff;cursor:pointer}button:hover,select:hover{background:#29435c}
+#play{background:#77ebd1;color:#0b2330;font-weight:650;min-width:92px}#time{font:14px monospace;color:#b5c8db;flex:1;white-space:nowrap}
+@media(max-width:740px){main{width:100%}footer{gap:6px;font-size:13px}button,select{padding:7px}#play{min-width:70px}#time{font-size:12px}}@media(max-height:500px) and (orientation:landscape){main{width:min(100%,calc((100svh - 76px)*1.7778))}footer{font-size:12px;gap:4px;padding:4px}}
+</style><main><canvas width="1920" height="1080" aria-label="Flow Matching 动画，点击播放或暂停"></canvas>
+<footer><input id="slider" aria-label="进度" type="range" min="0" step=".01" value="0">
+<button id="play">▶ 播放</button><span id="time"></span>
+<select id="jump" aria-label="跳转章节"></select>
+<select id="rate" aria-label="播放速度"><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option></select>
+<button id="lab">试试步长</button><button id="mute">静音</button><button id="full">全屏</button></footer>
+<audio preload="auto" src="data:audio/mpeg;base64,@MP3"></audio></main>
+<script>
+/*DATA*/
+/*ART*/
+const $=x=>document.querySelector(x), a=$('audio'), c=$('canvas'), bar=$('#slider'), play=$('#play'), jump=$('#jump'), rate=$('#rate'), mute=$('#mute');
+let starts=[0];for(let k=0;k<9;k++){jump.add(new Option('0'+(k+1)+'  '+['从噪声到语音','训练样本','速度标签','学习速度场','反向采样','算一步','平均速度','不同读法','回到语音'][k],k));starts.push(starts[k]+lengths[k*2]+lengths[k*2+1])}
+bar.max=starts[9];
+const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+let prev=-1, experiment=false;
+const lab=$('#lab');
+function practice(){
+  const step=+bar.value;paint(c.getContext('2d'),6,15,lengths,voice,step);
+  $('#time').textContent='步长 '+step.toFixed(2)
+}
+lab.onclick=()=>{
+  if(!experiment){
+    a.pause();experiment=true;lab.textContent='返回动画';bar.max=.5;bar.value=.1;bar.setAttribute('aria-label','步长');
+    jump.hidden=rate.hidden=mute.hidden=play.hidden=true; practice();
+  }else{
+    experiment=false;lab.textContent='试试步长';bar.max=starts[9];bar.setAttribute('aria-label','进度');prev=-1;
+    jump.hidden=rate.hidden=mute.hidden=play.hidden=false;show();
+  }
+};
+function show(){if(experiment)return;const t=Math.min(+bar.max,a.currentTime),i=starts.slice(1).filter(v=>v<=t).length,j=Math.min(i,8);
+ if(prev===t)return;prev=t;paint(c.getContext('2d'),j,t-starts[j],lengths,voice);bar.value=t;jump.value=j;$('#time').textContent=stamp(a.ended?Math.ceil(t):t)+' / '+stamp(Math.ceil(+bar.max));}
+function tick(){show();if(!a.paused)requestAnimationFrame(tick)}
+function toggle(){if(experiment)return;if(a.paused){if(a.ended)a.currentTime=0;a.play().catch(()=>play.textContent='重试播放')}else a.pause()}
+c.onclick=play.onclick=toggle;a.onplay=()=>{play.textContent='Ⅱ 暂停';tick()};a.onpause=()=>{play.textContent=a.ended?'↺ 重播':'▶ 继续';show()};a.onseeked=show;
+bar.oninput=()=>{if(experiment){practice();return}a.currentTime=Number(bar.value);show()};jump.onchange=()=>{a.currentTime=starts[+jump.value];show();jump.blur()};
+rate.onchange=()=>a.playbackRate=parseFloat(rate.value);mute.onclick=()=>{a.muted=!a.muted;mute.textContent=a.muted?'开声音':'静音'};
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('main').requestFullscreen();
+window.onkeydown=e=>{if(experiment||e.target.matches('select,input'))return;if(e.code==='Space'){e.preventDefault();toggle()}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();a.currentTime=Math.min(+bar.max,Math.max(0,a.currentTime+(e.key==='ArrowLeft'?-5:5)));show()}};show();
+</script></html>

@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Node / Remotion build artifacts
+node_modules/
+dist/
+out/
+.env
+
+# Exclude lockfile containing internal npm registry URLs
+flow-matching/package-lock.json
